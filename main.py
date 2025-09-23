@@ -10,7 +10,7 @@ from account import Account
 db_config = DatabaseConfig(
     'bankdb',
     'postgres',
-    'postgres',
+    '192.168.127.172',
     '123Secret_a',
     5432
 )
