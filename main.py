@@ -1,14 +1,14 @@
 from database import DatabaseConfig, DatabaseConnection
 from migrations import MigrationManager
-from repository import FlightRepository
-from service import FlightService
+from repository import AccountRepository
+from service import AccountService
 from fastapi import FastAPI, HTTPException
-from flight import Flight
+from account import Account
 
-#Initialize
+# Initialize
 ## DB config
-db_config= DatabaseConfig(
-    'flightsdb',
+db_config = DatabaseConfig(
+    'bankdb',
     'postgres',
     'postgres',
     '123Secret_a',
@@ -19,46 +19,51 @@ db_connection = DatabaseConnection(db_config)
 migration_manager = MigrationManager(db_config)
 migration_manager.create_tables()
 # Repository and Service
-repository = FlightRepository(db_connection)
-service = FlightService(repository)
+repository = AccountRepository(db_connection)
+service = AccountService(repository)
 
 app = FastAPI(
-    title="Flight API"
+    title="Bank API"
 )
+
 
 @app.get("/")
 async def root():
-    return {"message":"Hello from FastAPI"}
+    return {"message": "Welcome to the Bank API"}
 
-@app.get("/flights")
-async def get_flights():
+
+@app.get("/accounts")
+async def get_accounts():
     try:
         return service.get_all()
     except Exception as e:
-        return HTTPException(status_code=500, detail=f"Ошибка при получении полётов: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Error retrieving accounts: {str(e)}")
 
-@app.post("/flights")
-async def create_flight(flight_data: dict):
+
+@app.post("/accounts")
+async def create_account(account_data: dict):
     try:
-        #Validation
-        required_fields = ["price","plane"]
+        # Validation
+        required_fields = ["account_number", "balance", "account_holder"]
         for field in required_fields:
-            if field not in flight_data:
-                raise HTTPException(status_code=400,detail=f"Отсутствует обязательное поле {field}")
-        
-        flight = Flight(
-            price=flight_data['price'],
-            plane=flight_data['plane']
+            if field not in account_data:
+                raise HTTPException(status_code=400, detail=f"Missing required field {field}")
+
+        account = Account(
+            account_number=account_data['account_number'],
+            balance=account_data['balance'],
+            account_holder=account_data['account_holder']
         )
 
-        created_flight = service.create_flight(flight)
-        return created_flight
+        created_account = service.create_account(account)
+        return created_account
 
     except Exception as e:
-        return HTTPException(status_code=500, detail=f"Ошибка при добавлении полёта: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Error creating account: {str(e)}")
+
 
 if __name__ == "__main__":
     import uvicorn
-    uvicorn.run(app,host="0.0.0.0", port=8080)
 
+    uvicorn.run(app, host="0.0.0.0", port=8080)
 

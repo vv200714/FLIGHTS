@@ -1,102 +1,106 @@
-from flight import Flight
+from account import Account
 from database import DatabaseConnection
 
 
-class FlightRepository:
-    '''Класс-репозиторий для доступа к БД'''
+class AccountRepository:
+    '''Класс-репозиторий для доступа к БД счетов'''
 
-    def __init__(self,connection: DatabaseConnection):
-        self.connection=connection
+    def __init__(self, connection: DatabaseConnection):
+        self.connection = connection
 
-    def create_flight(self, flight:Flight):
-        """Добавление рейса"""
+    def create_account(self, account: Account):
+        """Добавление нового счета"""
 
         conn = self.connection.get_connection()
         cursor = conn.cursor()
 
         cursor.execute('''
-            INSERT INTO flights
-                        (plane,price)
-                        VALUES (%s,%s)
-            ''',(flight.plane,flight.price))
+            INSERT INTO accounts (account_number, balance, account_holder)
+            VALUES (%s, %s, %s)
+            RETURNING id
+            ''', (account.account_number, account.balance, account.account_holder))
+
+        account.id = cursor.fetchone()[0]
         conn.commit()
 
         cursor.close()
         conn.close()
 
-        return flight
-    
+        return account
+
     def get_all(self):
+        """Получить все счета"""
         conn = self.connection.get_connection()
         cursor = conn.cursor()
-        cursor.execute("SELECT * FROM flights ORDER BY id")
+        cursor.execute("SELECT * FROM accounts ORDER BY id")
         rows = cursor.fetchall()
 
-        flights = []
+        accounts = []
         for row in rows:
-            flights.append(Flight(
-                row[0],
-                row[1],
-                row[2]
+            accounts.append(Account(
+                id=row[0],
+                account_number=row[1],
+                balance=row[2],
+                account_holder=row[3]
             ))
-              
+
         cursor.close()
         conn.close()
-        return flights
-        
-    def get_by_id(self,flight_id:int):
-        """Получить рейс по идентификатору"""
+        return accounts
+
+    def get_by_id(self, account_id: int):
+        """Получить счет по идентификатору"""
         conn = self.connection.get_connection()
         cursor = conn.cursor()
 
-        cursor.execute("SELECT * FROM flights WHERE id = %s",(flight_id,))
+        cursor.execute("SELECT * FROM accounts WHERE id = %s", (account_id,))
         row = cursor.fetchone()
-        
+
         cursor.close()
         conn.close()
 
         if row:
-            return Flight(
-                row[0],
-                row[1],
-                row[2]
+            return Account(
+                id=row[0],
+                account_number=row[1],
+                balance=row[2],
+                account_holder=row[3]
             )
         return None
-    
-    def update_flight(self, flight:Flight):
-        """Изменить существующий рейс. 
-            Если рейса не существует, ничего не делать."""
+
+    def update_account(self, account: Account):
+        """Изменить существующий счет.
+           Если счета не существует, ничего не делать."""
         conn = self.connection.get_connection()
         cursor = conn.cursor()
-        
+
         cursor.execute('''
-            UPDATE flights
-            SET price = %s, plane = %s
+            UPDATE accounts
+            SET balance = %s, account_holder = %s
             WHERE id = %s
-            ''',(flight.price, flight.plane, flight.id))
-        
-        result = cursor.fetchone()
-        flight.id = result[0]
+            ''', (account.balance, account.account_holder, account.id))
+
         conn.commit()
 
         cursor.close()
         conn.close()
 
-        return flight
-    
-    def delete_flight(self,flight_id:int):
-        """Удалить существующий рейс.
-            Если рейса не существует, ничего не делать."""
+        return account
+
+    def delete_account(self, account_id: int):
+        """Удалить существующий счет.
+           Если счета не существует, ничего не делать."""
         conn = self.connection.get_connection()
         cursor = conn.cursor()
+
         cursor.execute('''
-            DELETE FROM flights WHERE id = %s
-            ''',(flight_id,))
+            DELETE FROM accounts WHERE id = %s
+            ''', (account_id,))
+
         conn.commit()
         deleted = cursor.rowcount
 
         cursor.close()
         conn.close()
 
-        return deleted >0
-
+        return deleted > 0
